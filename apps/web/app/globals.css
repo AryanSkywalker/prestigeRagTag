@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Palette from prestige_design_doc.html — translated to HSL for shadcn. */
+    --bg: 240 22% 5%;
+    --surface: 240 22% 8%;
+    --surface2: 240 19% 11%;
+    --border: 240 22% 14%;
+    --text: 240 19% 91%;
+    --muted: 240 16% 42%;
+    --accent: 67 100% 64%;
+    --accent2: 173 100% 64%;
+    --accent3: 343 100% 64%;
+    --radius: 0.25rem;
+  }
+
+  * {
+    border-color: hsl(var(--border));
+  }
+
+  body {
+    background-color: hsl(var(--bg));
+    color: hsl(var(--text));
+    font-family: var(--font-mono), ui-monospace, monospace;
+    font-feature-settings: "rlig" 1, "calt" 1;
+  }
+}

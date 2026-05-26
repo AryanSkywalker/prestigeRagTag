@@ -1,0 +1,1242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Prestige — Design Document</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #17171f;
+  --border: #1e1e2e;
+  --border2: #2a2a3e;
+  --accent: #e8ff47;
+  --accent2: #47ffe8;
+  --accent3: #ff4778;
+  --text: #e2e2f0;
+  --muted: #5a5a7a;
+  --muted2: #3a3a5a;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Syne', sans-serif;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+/* Scanline overlay */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
+  pointer-events: none;
+  z-index: 1000;
+}
+
+.page {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 60px 48px 100px;
+}
+
+/* ── HEADER ── */
+.header {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  border-bottom: 1px solid var(--border2);
+  padding-bottom: 32px;
+  margin-bottom: 56px;
+  gap: 24px;
+}
+
+.header-left {}
+
+.doc-type {
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+  font-weight: 500;
+}
+
+.doc-type::before { content: '// '; color: var(--muted); }
+
+.title {
+  font-family: var(--sans);
+  font-size: 56px;
+  font-weight: 800;
+  line-height: 0.95;
+  letter-spacing: -2px;
+}
+
+.title .dim { color: var(--muted2); }
+.title .hi { color: var(--accent); }
+
+.subtitle {
+  margin-top: 16px;
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 460px;
+  line-height: 1.6;
+}
+
+.meta-block {
+  font-size: 11px;
+  line-height: 2;
+  color: var(--muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.meta-block .val { color: var(--text); }
+
+/* ── TOC ── */
+.toc {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-left: 3px solid var(--accent);
+  padding: 24px 28px;
+  margin-bottom: 56px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px 40px;
+}
+
+.toc-title {
+  font-size: 10px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--accent);
+  margin-bottom: 16px;
+  grid-column: 1 / -1;
+}
+
+.toc-item {
+  font-size: 11.5px;
+  color: var(--muted);
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+
+.toc-item .num { color: var(--muted2); font-size: 10px; min-width: 20px; }
+.toc-item .name { color: var(--text); }
+.toc-item .dots { flex: 1; border-bottom: 1px dotted var(--muted2); margin: 0 4px 3px; }
+.toc-item .pg { color: var(--muted2); font-size: 10px; }
+
+/* ── SECTION ── */
+.section {
+  margin-bottom: 64px;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 32px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-num {
+  font-size: 10px;
+  color: var(--accent);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  min-width: 32px;
+}
+
+.section-title {
+  font-family: var(--sans);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.5px;
+  color: var(--text);
+}
+
+.section-title .accent { color: var(--accent); }
+
+/* ── PROSE ── */
+.prose {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.8;
+  max-width: 680px;
+  margin-bottom: 24px;
+}
+
+.prose strong { color: var(--text); font-weight: 500; }
+.prose code {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 11px;
+  color: var(--accent2);
+}
+
+/* ── CODE BLOCK ── */
+.code-block {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-top: 2px solid var(--accent2);
+  padding: 24px;
+  margin-bottom: 24px;
+  overflow-x: auto;
+  position: relative;
+}
+
+.code-block .cb-label {
+  position: absolute;
+  top: -1px;
+  right: 16px;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  background: var(--accent2);
+  color: var(--bg);
+  padding: 2px 8px;
+  font-weight: 700;
+}
+
+.code-block pre {
+  font-size: 11.5px;
+  line-height: 1.8;
+  color: var(--text);
+  white-space: pre;
+}
+
+.c-comment { color: var(--muted); }
+.c-key { color: var(--accent2); }
+.c-val { color: var(--accent); }
+.c-str { color: #ff9f6b; }
+.c-type { color: var(--accent3); }
+.c-num { color: #b8a0ff; }
+
+/* ── STACK GRID ── */
+.stack-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+
+.stack-cell {
+  background: var(--surface);
+  padding: 20px 22px;
+}
+
+.stack-cell:hover {
+  background: var(--surface2);
+}
+
+.sc-layer {
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  margin-bottom: 6px;
+}
+
+.sc-tech {
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.sc-why {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.sc-badge {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.badge-accent { background: rgba(232,255,71,0.1); color: var(--accent); border: 1px solid rgba(232,255,71,0.2); }
+.badge-accent2 { background: rgba(71,255,232,0.1); color: var(--accent2); border: 1px solid rgba(71,255,232,0.2); }
+.badge-accent3 { background: rgba(255,71,120,0.1); color: var(--accent3); border: 1px solid rgba(255,71,120,0.2); }
+
+/* ── FEATURE CARDS ── */
+.feature-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+}
+
+.fc-primary::before { background: var(--accent); }
+.fc-secondary::before { background: var(--accent2); }
+.fc-tertiary::before { background: var(--accent3); }
+.fc-neutral::before { background: var(--muted2); }
+
+.fc-tag {
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.fc-title {
+  font-family: var(--sans);
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 10px;
+  color: var(--text);
+}
+
+.fc-body {
+  font-size: 11.5px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+
+.fc-body strong { color: var(--text); font-weight: 500; }
+
+/* ── FLOW DIAGRAM ── */
+.flow {
+  display: flex;
+  align-items: stretch;
+  gap: 0;
+  margin-bottom: 32px;
+  overflow-x: auto;
+}
+
+.flow-step {
+  flex: 1;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-right: none;
+  padding: 20px 18px;
+  min-width: 140px;
+  position: relative;
+}
+
+.flow-step:last-child { border-right: 1px solid var(--border2); }
+
+.flow-step::after {
+  content: '→';
+  position: absolute;
+  right: -14px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent);
+  font-size: 16px;
+  z-index: 1;
+  background: var(--bg);
+  padding: 2px;
+}
+
+.flow-step:last-child::after { display: none; }
+
+.fs-num {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--border2);
+  font-family: var(--sans);
+  line-height: 1;
+  margin-bottom: 8px;
+}
+
+.fs-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 6px;
+  font-family: var(--sans);
+}
+
+.fs-body {
+  font-size: 10.5px;
+  color: var(--muted);
+  line-height: 1.55;
+}
+
+/* ── DATA SCHEMA ── */
+.schema-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+  font-size: 11.5px;
+}
+
+.schema-table thead tr {
+  background: var(--surface2);
+  border-bottom: 1px solid var(--border2);
+}
+
+.schema-table th {
+  padding: 10px 14px;
+  text-align: left;
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.schema-table td {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+
+.schema-table tr:last-child td { border-bottom: none; }
+.schema-table tr:hover td { background: rgba(255,255,255,0.01); }
+
+.td-field { color: var(--accent2); font-weight: 500; }
+.td-type { color: var(--accent3); }
+.td-desc { color: var(--muted); }
+.td-note { color: var(--muted2); font-style: italic; font-size: 10.5px; }
+
+.schema-wrap {
+  border: 1px solid var(--border2);
+  margin-bottom: 28px;
+  overflow: hidden;
+}
+
+.schema-label {
+  background: var(--surface2);
+  padding: 8px 14px;
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--text);
+  border-bottom: 1px solid var(--border2);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.schema-label::before {
+  content: '▶';
+  font-size: 8px;
+  color: var(--accent);
+}
+
+/* ── ARCH DIAGRAM ── */
+.arch {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 1px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  margin-bottom: 32px;
+}
+
+.arch-layer {
+  background: var(--surface);
+  padding: 20px;
+}
+
+.arch-layer-title {
+  font-size: 9px;
+  letter-spacing: 0.25em;
+  text-transform: uppercase;
+  color: var(--muted2);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.arch-item {
+  padding: 6px 0;
+  font-size: 11px;
+  color: var(--muted);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.arch-item:last-child { border-bottom: none; }
+
+.arch-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.dot-green { background: var(--accent); }
+.dot-blue { background: var(--accent2); }
+.dot-red { background: var(--accent3); }
+.dot-gray { background: var(--muted2); }
+
+/* ── ECONOMY ── */
+.economy-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 32px;
+}
+
+.econ-box {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  padding: 20px;
+}
+
+.econ-title {
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.econ-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 0;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border);
+}
+
+.econ-row:last-child { border-bottom: none; }
+.econ-label { color: var(--muted); }
+.econ-val { color: var(--accent); font-weight: 500; }
+
+/* ── ALERT BOX ── */
+.alert {
+  border: 1px solid var(--border2);
+  padding: 16px 20px;
+  margin-bottom: 24px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  font-size: 12px;
+}
+
+.alert-warn { border-left: 3px solid var(--accent3); }
+.alert-info { border-left: 3px solid var(--accent2); }
+.alert-ok { border-left: 3px solid var(--accent); }
+
+.alert-icon { font-size: 14px; margin-top: 1px; flex-shrink: 0; }
+.alert-body { color: var(--muted); line-height: 1.6; }
+.alert-body strong { color: var(--text); }
+
+/* ── INLINE TAG ── */
+.tag {
+  display: inline-block;
+  font-size: 9px;
+  padding: 2px 7px;
+  border-radius: 2px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+
+.tag-mvp { background: rgba(232,255,71,0.12); color: var(--accent); }
+.tag-v2 { background: rgba(71,255,232,0.12); color: var(--accent2); }
+.tag-v3 { background: rgba(255,71,120,0.12); color: var(--accent3); }
+
+/* ── FOOTER ── */
+.footer {
+  border-top: 1px solid var(--border2);
+  padding-top: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--muted2);
+  font-size: 10px;
+}
+
+.footer-brand {
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--accent);
+  letter-spacing: -0.5px;
+}
+
+hr.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 40px 0;
+}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-left">
+      <div class="doc-type">Technical Design Document</div>
+      <div class="title">
+        <span class="dim">the</span><br>
+        <span class="hi">Prestige</span>
+      </div>
+      <div class="subtitle">
+        A play-money prediction market platform for India — with a reputation-staking knowledge economy built on top.
+      </div>
+    </div>
+    <div class="meta-block">
+      <div>version <span class="val">0.1.0-concept</span></div>
+      <div>status <span class="val">pre-seed</span></div>
+      <div>date <span class="val">May 2026</span></div>
+      <div>author <span class="val">confidential</span></div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <div class="toc-title">// Table of Contents</div>
+    <div class="toc-item"><span class="num">01</span><span class="name">Product Overview</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">06</span><span class="name">Points Economy</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">02</span><span class="name">Tech Stack</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">07</span><span class="name">Data Schema</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">03</span><span class="name">System Architecture</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">08</span><span class="name">Monetisation</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">04</span><span class="name">Core Features</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">09</span><span class="name">Legal</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">05</span><span class="name">The Prestige Mechanic</span><span class="dots"></span></div>
+    <div class="toc-item"><span class="num">10</span><span class="name">Roadmap</span><span class="dots"></span></div>
+  </div>
+
+
+  <!-- 01 PRODUCT OVERVIEW -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <span class="section-title">Product <span class="accent">Overview</span></span>
+    </div>
+
+    <div class="prose">
+      The Prestige is a <strong>zero-money prediction market</strong> built specifically for Indian events — cricket, elections, Sensex movements, Bollywood, and geopolitics. Users trade virtual prediction points (no monetary value, no redemption path) on yes/no outcome markets. The core differentiator is a <strong>reputation-staking knowledge layer</strong> called the Prestige mechanic, where top predictors can monetise their reasoning within the points economy.
+    </div>
+
+    <div class="alert alert-ok">
+      <span class="alert-icon">✦</span>
+      <div class="alert-body"><strong>Legal positioning:</strong> Because zero real money enters or exits the system at any layer, the platform sits outside PROGA 2025, state gambling statutes, and FEMA. It operates in the same legal category as NSE's virtual trading simulator — a no-stakes educational and entertainment product.</div>
+    </div>
+
+    <div class="flow">
+      <div class="flow-step">
+        <div class="fs-num">01</div>
+        <div class="fs-title">Browse Markets</div>
+        <div class="fs-body">Open yes/no questions on upcoming Indian events with a resolution date and source.</div>
+      </div>
+      <div class="flow-step">
+        <div class="fs-num">02</div>
+        <div class="fs-title">Stake Points</div>
+        <div class="fs-body">Commit virtual points. A simple AMM prices each side based on stake ratio.</div>
+      </div>
+      <div class="flow-step">
+        <div class="fs-num">03</div>
+        <div class="fs-title">Market Resolves</div>
+        <div class="fs-body">Admin or oracle closes market. Points redistributed to correct side proportionally.</div>
+      </div>
+      <div class="flow-step">
+        <div class="fs-num">04</div>
+        <div class="fs-title">Write Prestige</div>
+        <div class="fs-body">Top predictors write a reasoning report. Locked behind a points paywall they set.</div>
+      </div>
+      <div class="flow-step">
+        <div class="fs-num">05</div>
+        <div class="fs-title">Earn Passively</div>
+        <div class="fs-body">Other users spend points to unlock. Platform takes a cut. Predictor earns the rest.</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 02 TECH STACK -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <span class="section-title">Tech <span class="accent">Stack</span></span>
+    </div>
+
+    <div class="prose">
+      Stack choices bias toward <strong>fast iteration</strong>, <strong>managed infra</strong>, and <strong>real-time capability</strong>. This is a solo or small team build — avoid operational overhead until you have product-market fit.
+    </div>
+
+    <div class="stack-grid">
+      <div class="stack-cell">
+        <div class="sc-layer">Frontend</div>
+        <div class="sc-tech">Next.js 14</div>
+        <div class="sc-why">App Router, RSC, built-in API routes. Vercel deploy is near-zero config.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Styling</div>
+        <div class="sc-tech">Tailwind + shadcn/ui</div>
+        <div class="sc-why">Fast component iteration without custom design system overhead early on.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">State</div>
+        <div class="sc-tech">Zustand + React Query</div>
+        <div class="sc-why">Zustand for local UI state, React Query for server state, caching, and background refetches.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Backend</div>
+        <div class="sc-tech">Node.js + Hono</div>
+        <div class="sc-why">Hono is edge-native, typed, minimal. Runs on Cloudflare Workers or Node. Faster than Express at cold start.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Database</div>
+        <div class="sc-tech">PostgreSQL (Supabase)</div>
+        <div class="sc-why">Supabase gives Postgres + realtime subscriptions + auth + row-level security in one managed product.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Realtime</div>
+        <div class="sc-tech">Supabase Realtime</div>
+        <div class="sc-why">Postgres-native CDC for live odds updates. No separate WebSocket infra needed at early scale.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Auth</div>
+        <div class="sc-tech">Supabase Auth</div>
+        <div class="sc-why">OTP via mobile (critical for India), Google OAuth, JWT sessions. RLS enforces user data isolation.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Background Jobs</div>
+        <div class="sc-tech">Inngest</div>
+        <div class="sc-why">Durable functions for market resolution, point distributions, prestige notifications. Retries built in.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Search</div>
+        <div class="sc-tech">Typesense</div>
+        <div class="sc-why">Fast, typo-tolerant search for markets and prestige reports. Self-hostable on a small VPS.</div>
+        <span class="sc-badge badge-accent2">v2</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Cache</div>
+        <div class="sc-tech">Upstash Redis</div>
+        <div class="sc-why">Serverless Redis for leaderboard caching, rate limiting, and session hot-path. Pay-per-request.</div>
+        <span class="sc-badge badge-accent2">v2</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Notifications</div>
+        <div class="sc-tech">FCM + OneSignal</div>
+        <div class="sc-why">Push notifications for market resolution, prestige purchases, and new markets. OneSignal handles segmentation.</div>
+        <span class="sc-badge badge-accent2">v2</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Analytics</div>
+        <div class="sc-tech">PostHog</div>
+        <div class="sc-why">Self-hostable product analytics. Feature flags, funnel analysis, session recording. GDPR-safe.</div>
+        <span class="sc-badge badge-accent2">v2</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Mobile</div>
+        <div class="sc-tech">Expo (React Native)</div>
+        <div class="sc-why">Shared codebase with web logic. OTA updates without App Store review cycles. Critical for India.</div>
+        <span class="sc-badge badge-accent3">v3</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">B2B Data</div>
+        <div class="sc-tech">Metabase + Postgres</div>
+        <div class="sc-why">Self-hosted BI tool on top of prod read replica. Aggregate sentiment reports for B2B clients.</div>
+        <span class="sc-badge badge-accent3">v3</span>
+      </div>
+      <div class="stack-cell">
+        <div class="sc-layer">Infra</div>
+        <div class="sc-tech">Vercel + Supabase Cloud</div>
+        <div class="sc-why">Zero DevOps at early stage. Mumbai region available on both. Migrate to self-hosted at scale.</div>
+        <span class="sc-badge badge-accent">MVP</span>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 03 SYSTEM ARCHITECTURE -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <span class="section-title">System <span class="accent">Architecture</span></span>
+    </div>
+
+    <div class="prose">
+      MVP architecture is deliberately flat — monorepo, one API server, one database. Optimise for velocity, not scale. Real-time odds updates and leaderboard are the two latency-sensitive paths.
+    </div>
+
+    <div class="code-block">
+      <span class="cb-label">Architecture</span>
+      <pre><span class="c-comment">┌─────────────────────────────────────────────────────────────┐
+│                         CLIENT LAYER                        │
+│   Next.js (Web)          Expo (Mobile)         Share Cards  │
+│   React Query            React Query           OG Image API │
+└──────────────┬────────────────┬───────────────────┬─────────┘
+               │ HTTPS/REST     │ WebSocket          │ Edge
+┌──────────────▼────────────────▼───────────────────▼─────────┐
+│                          API LAYER                          │
+│   Hono (Node)     Market Engine     Points Engine           │
+│   /markets        AMM pricing       Ledger transactions     │
+│   /prestige       Resolution        Prestige paywall        │
+│   /users          Dispute           Economy balancer        │
+└──────────────┬────────────────┬───────────────────┬─────────┘
+               │                │                   │
+┌──────────────▼──┐  ┌──────────▼───────┐  ┌───────▼─────────┐
+│   PostgreSQL    │  │  Supabase RT      │  │  Inngest        │
+│   (Supabase)    │  │  Live odds feed   │  │  Background     │
+│   Users         │  │  Leaderboard      │  │  jobs queue     │
+│   Markets       │  │  Notifications    │  │  Resolution     │
+│   Positions     │  └──────────────────┘  │  Distributions  │
+│   Prestige      │                        └─────────────────┘
+│   Ledger        │  ┌───────────────────┐
+│   Ratings       │  │  Upstash Redis    │
+└─────────────────┘  │  Leaderboard hot  │
+                     │  Rate limiter     │
+                     │  Session cache    │
+                     └───────────────────┘</span></pre>
+    </div>
+
+    <div class="arch">
+      <div class="arch-layer">
+        <div class="arch-layer-title">// Client</div>
+        <div class="arch-item"><span class="arch-dot dot-green"></span>Next.js App Router</div>
+        <div class="arch-item"><span class="arch-dot dot-green"></span>React Query (data)</div>
+        <div class="arch-item"><span class="arch-dot dot-green"></span>Zustand (UI state)</div>
+        <div class="arch-item"><span class="arch-dot dot-green"></span>Supabase RT client</div>
+        <div class="arch-item"><span class="arch-dot dot-gray"></span>Expo (mobile, v3)</div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-title">// Server</div>
+        <div class="arch-item"><span class="arch-dot dot-blue"></span>Hono REST API</div>
+        <div class="arch-item"><span class="arch-dot dot-blue"></span>Market Engine</div>
+        <div class="arch-item"><span class="arch-dot dot-blue"></span>Points Ledger</div>
+        <div class="arch-item"><span class="arch-dot dot-blue"></span>Prestige Paywall</div>
+        <div class="arch-item"><span class="arch-dot dot-blue"></span>Inngest workers</div>
+      </div>
+      <div class="arch-layer">
+        <div class="arch-layer-title">// Data</div>
+        <div class="arch-item"><span class="arch-dot dot-red"></span>Postgres (Supabase)</div>
+        <div class="arch-item"><span class="arch-dot dot-red"></span>Row-Level Security</div>
+        <div class="arch-item"><span class="arch-dot dot-red"></span>Realtime CDC</div>
+        <div class="arch-item"><span class="arch-dot dot-red"></span>Upstash Redis</div>
+        <div class="arch-item"><span class="arch-dot dot-gray"></span>Typesense (v2)</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 04 CORE FEATURES -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <span class="section-title">Core <span class="accent">Features</span></span>
+    </div>
+
+    <div class="feature-cards">
+      <div class="feature-card fc-primary">
+        <div class="fc-tag">Feature 01 · MVP</div>
+        <div class="fc-title">Prediction Markets</div>
+        <div class="fc-body">
+          Admin-curated yes/no markets on Indian events. Each market has a <strong>resolution date</strong>, a <strong>resolution source</strong> (mandatory), and a category tag. Simple AMM-style pricing — odds shift as more points pile on either side. Users can see live probability and their implied return before staking.
+        </div>
+      </div>
+      <div class="feature-card fc-secondary">
+        <div class="fc-tag">Feature 02 · MVP</div>
+        <div class="fc-title">Points Ledger</div>
+        <div class="fc-body">
+          Every point movement is a <strong>double-entry transaction</strong> in an append-only ledger. No balance field — balance is always computed from ledger sum. This makes auditing trivial and prevents race conditions on point updates. Starting balance on signup: <strong>1,000 pts</strong>.
+        </div>
+      </div>
+      <div class="feature-card fc-tertiary">
+        <div class="fc-tag">Feature 03 · MVP</div>
+        <div class="fc-title">Public Track Record</div>
+        <div class="fc-body">
+          Every user's prediction history is <strong>public and immutable</strong>. Accuracy %, Brier score, category breakdown, streak data. This is the trust layer the Prestige mechanic sits on top of. Can't fake a track record retroactively.
+        </div>
+      </div>
+      <div class="feature-card fc-neutral">
+        <div class="fc-tag">Feature 04 · MVP</div>
+        <div class="fc-title">Leaderboards</div>
+        <div class="fc-body">
+          Seasonal leaderboards (90-day rolling window) so new users always have a shot. All-time leaderboard preserved separately for reputation. Cached in Redis, updated on every market resolution. Segmented by <strong>category</strong> — cricket specialists, macro analysts, etc.
+        </div>
+      </div>
+      <div class="feature-card fc-secondary">
+        <div class="fc-tag">Feature 05 · v2</div>
+        <div class="fc-title">Daily Quick Calls</div>
+        <div class="fc-body">
+          One short-resolution market per day — resolves same day. <strong>"Will Nifty close green today?"</strong>, <strong>"Will India take a wicket in the first over?"</strong> Solves the engagement gap between long-dated markets. Drives daily active opens.
+        </div>
+      </div>
+      <div class="feature-card fc-neutral">
+        <div class="fc-tag">Feature 06 · v2</div>
+        <div class="fc-title">Social Sharing Cards</div>
+        <div class="fc-body">
+          Auto-generated OG image cards for each prediction — username, the call, countdown to resolution, current odds. Designed for <strong>WhatsApp and Instagram stories</strong>. This is the primary acquisition mechanic — people brag, others download to prove them wrong.
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 05 PRESTIGE MECHANIC -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <span class="section-title">The Prestige <span class="accent">Mechanic</span></span>
+    </div>
+
+    <div class="prose">
+      The Prestige is the platform's flagship feature and its primary <strong>retention and differentiation engine</strong>. It converts a prediction leaderboard into a knowledge marketplace. The full lifecycle of a Prestige Report:
+    </div>
+
+    <div class="code-block">
+      <span class="cb-label">Prestige Lifecycle</span>
+      <pre><span class="c-comment">// 1. Eligibility — triggered on market resolution</span>
+<span class="c-key">IF</span> user.position.outcome == <span class="c-str">"correct"</span>
+<span class="c-key">AND</span> market.total_pool >= <span class="c-num">10000</span> pts           <span class="c-comment">// min market size</span>
+<span class="c-key">AND</span> user.position.stake >= market.total_pool * <span class="c-num">0.02</span>  <span class="c-comment">// min 2% of pool</span>
+<span class="c-key">THEN</span> unlock prestige_write_window(<span class="c-num">72h</span>)
+
+<span class="c-comment">// 2. Report creation</span>
+<span class="c-type">PrestigeReport</span> {
+  author_id, market_id,
+  body: <span class="c-str">rich_text</span>,              <span class="c-comment">// markdown, max 5000 chars</span>
+  price_pts: <span class="c-num">user_set</span>,           <span class="c-comment">// 50–2000 pts, author decides</span>
+  created_at, unlocked_by: []
+}
+
+<span class="c-comment">// 3. Purchase flow</span>
+reader.debit(report.price_pts)
+platform.credit(report.price_pts * <span class="c-num">0.20</span>)  <span class="c-comment">// 20% platform cut</span>
+author.credit(report.price_pts * <span class="c-num">0.80</span>)   <span class="c-comment">// 80% to author</span>
+reader.unlock(report_id)               <span class="c-comment">// permanent access</span>
+
+<span class="c-comment">// 4. Rating — after unlock, reader can rate quality</span>
+<span class="c-type">PrestigeRating</span> {
+  report_id, rater_id,
+  outcome_score: <span class="c-num">1</span>|<span class="c-num">0</span>,              <span class="c-comment">// did prediction come true?</span>
+  reasoning_score: <span class="c-num">1</span>–<span class="c-num">5</span>,           <span class="c-comment">// independent of outcome</span>
+  comment: <span class="c-str">optional</span>
+}
+<span class="c-comment">// Two separate scores surface on author's profile</span>
+<span class="c-comment">// Good reasoning + wrong outcome still builds reputation</span></pre>
+    </div>
+
+    <div class="alert alert-info">
+      <span class="alert-icon">◈</span>
+      <div class="alert-body"><strong>Key design decision:</strong> Reasoning score is decoupled from outcome score. A predictor who called something wrong but wrote a rigorous, well-sourced analysis can still earn a high reasoning score. This prevents the mechanic from purely rewarding luck and creates a market for genuine analytical ability.</div>
+    </div>
+  </div>
+
+
+  <!-- 06 POINTS ECONOMY -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <span class="section-title">Points <span class="accent">Economy</span></span>
+    </div>
+
+    <div class="prose">
+      The virtual economy needs active design to avoid inflation, veteran dominance, and new-user churn. Key mechanisms:
+    </div>
+
+    <div class="economy-grid">
+      <div class="econ-box">
+        <div class="econ-title">Points Inflows</div>
+        <div class="econ-row"><span class="econ-label">Signup bonus</span><span class="econ-val">+1,000 pts</span></div>
+        <div class="econ-row"><span class="econ-label">Correct prediction</span><span class="econ-val">proportional to stake</span></div>
+        <div class="econ-row"><span class="econ-label">Prestige report sold</span><span class="econ-val">80% of price</span></div>
+        <div class="econ-row"><span class="econ-label">Daily login streak</span><span class="econ-val">+10–50 pts</span></div>
+        <div class="econ-row"><span class="econ-label">Referral (referred user)</span><span class="econ-val">+200 pts</span></div>
+      </div>
+      <div class="econ-box">
+        <div class="econ-title">Points Outflows / Sinks</div>
+        <div class="econ-row"><span class="econ-label">Incorrect prediction</span><span class="econ-val">stake lost</span></div>
+        <div class="econ-row"><span class="econ-label">Buy prestige report</span><span class="econ-val">author's set price</span></div>
+        <div class="econ-row"><span class="econ-label">Platform cut on prestige</span><span class="econ-val">20% burned/treasury</span></div>
+        <div class="econ-row"><span class="econ-label">Inactivity decay (30d)</span><span class="econ-val">–2% per week</span></div>
+        <div class="econ-row"><span class="econ-label">Season reset (90d)</span><span class="econ-val">leaderboard resets, pts kept</span></div>
+      </div>
+    </div>
+
+    <div class="alert alert-warn">
+      <span class="alert-icon">⚠</span>
+      <div class="alert-body"><strong>Inflation risk:</strong> Every correct prediction creates new points. The AMM model means the pool is zero-sum within a market, but signup bonuses and streak rewards are inflationary. Monitor total supply weekly. Consider increasing inactivity decay if supply grows faster than active users.</div>
+    </div>
+
+    <div class="code-block">
+      <span class="cb-label">AMM Pricing</span>
+      <pre><span class="c-comment">// Simple constant-product AMM for odds</span>
+<span class="c-comment">// YES pool * NO pool = k (constant)</span>
+
+<span class="c-key">function</span> <span class="c-type">getOdds</span>(yes_pool, no_pool) {
+  total = yes_pool + no_pool
+  <span class="c-key">return</span> {
+    yes_prob: yes_pool / total,
+    no_prob:  no_pool / total,
+    yes_payout_multiplier: total / yes_pool,
+    no_payout_multiplier:  total / no_pool,
+  }
+}
+
+<span class="c-comment">// On resolution: winners split losing side's points</span>
+<span class="c-comment">// proportional to their stake in the winning pool</span>
+user_payout = (user_stake / winning_pool) * total_pool</pre>
+    </div>
+  </div>
+
+
+  <!-- 07 DATA SCHEMA -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <span class="section-title">Data <span class="accent">Schema</span></span>
+    </div>
+
+    <div class="schema-wrap">
+      <div class="schema-label">users</div>
+      <table class="schema-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="td-field">id</td><td class="td-type">uuid</td><td class="td-desc">Primary key</td><td class="td-note">Supabase auth UID</td></tr>
+          <tr><td class="td-field">username</td><td class="td-type">text</td><td class="td-desc">Public handle</td><td class="td-note">unique, lowercase</td></tr>
+          <tr><td class="td-field">phone</td><td class="td-type">text</td><td class="td-desc">Mobile number</td><td class="td-note">India OTP auth</td></tr>
+          <tr><td class="td-field">created_at</td><td class="td-type">timestamptz</td><td class="td-desc">Signup timestamp</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">last_active</td><td class="td-type">timestamptz</td><td class="td-desc">For inactivity decay</td><td class="td-note">updated on any action</td></tr>
+          <tr><td class="td-field">brier_score</td><td class="td-type">float</td><td class="td-desc">Calibration score (lower = better)</td><td class="td-note">computed, not stored raw</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="schema-wrap">
+      <div class="schema-label">markets</div>
+      <table class="schema-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="td-field">id</td><td class="td-type">uuid</td><td class="td-desc">Primary key</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">question</td><td class="td-type">text</td><td class="td-desc">Yes/no question</td><td class="td-note">max 280 chars</td></tr>
+          <tr><td class="td-field">category</td><td class="td-type">enum</td><td class="td-desc">cricket / election / market / entertainment / macro</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">resolution_source</td><td class="td-type">text</td><td class="td-desc">Mandatory URL or rule</td><td class="td-note">required at creation</td></tr>
+          <tr><td class="td-field">resolves_at</td><td class="td-type">timestamptz</td><td class="td-desc">Cutoff for new positions</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">status</td><td class="td-type">enum</td><td class="td-desc">open / closed / resolved / void</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">outcome</td><td class="td-type">bool</td><td class="td-desc">True = YES won</td><td class="td-note">null until resolved</td></tr>
+          <tr><td class="td-field">yes_pool</td><td class="td-type">int</td><td class="td-desc">Total pts staked YES</td><td class="td-note">updated on each position</td></tr>
+          <tr><td class="td-field">no_pool</td><td class="td-type">int</td><td class="td-desc">Total pts staked NO</td><td class="td-note"></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="schema-wrap">
+      <div class="schema-label">positions</div>
+      <table class="schema-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="td-field">id</td><td class="td-type">uuid</td><td class="td-desc">Primary key</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">user_id</td><td class="td-type">uuid</td><td class="td-desc">FK → users</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">market_id</td><td class="td-type">uuid</td><td class="td-desc">FK → markets</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">side</td><td class="td-type">bool</td><td class="td-desc">True = YES</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">stake</td><td class="td-type">int</td><td class="td-desc">Points staked</td><td class="td-note">min 10</td></tr>
+          <tr><td class="td-field">created_at</td><td class="td-type">timestamptz</td><td class="td-desc">Position timestamp</td><td class="td-note">immutable after creation</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="schema-wrap">
+      <div class="schema-label">prestige_reports</div>
+      <table class="schema-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="td-field">id</td><td class="td-type">uuid</td><td class="td-desc">Primary key</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">author_id</td><td class="td-type">uuid</td><td class="td-desc">FK → users</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">market_id</td><td class="td-type">uuid</td><td class="td-desc">FK → markets</td><td class="td-note">one report per user per market</td></tr>
+          <tr><td class="td-field">body</td><td class="td-type">text</td><td class="td-desc">Markdown content</td><td class="td-note">max 5000 chars</td></tr>
+          <tr><td class="td-field">price_pts</td><td class="td-type">int</td><td class="td-desc">Author-set unlock price</td><td class="td-note">50–2000 pts</td></tr>
+          <tr><td class="td-field">avg_reasoning_score</td><td class="td-type">float</td><td class="td-desc">Avg of buyer ratings 1–5</td><td class="td-note">updated on each rating</td></tr>
+          <tr><td class="td-field">purchase_count</td><td class="td-type">int</td><td class="td-desc">Total unlocks</td><td class="td-note">denormalised for perf</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="schema-wrap">
+      <div class="schema-label">ledger</div>
+      <table class="schema-table">
+        <thead><tr><th>Field</th><th>Type</th><th>Description</th><th>Notes</th></tr></thead>
+        <tbody>
+          <tr><td class="td-field">id</td><td class="td-type">bigserial</td><td class="td-desc">Append-only PK</td><td class="td-note">never delete rows</td></tr>
+          <tr><td class="td-field">user_id</td><td class="td-type">uuid</td><td class="td-desc">FK → users</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">amount</td><td class="td-type">int</td><td class="td-desc">+/– delta</td><td class="td-note">positive = credit</td></tr>
+          <tr><td class="td-field">type</td><td class="td-type">enum</td><td class="td-desc">signup / prediction_win / prediction_loss / prestige_purchase / prestige_earn / decay / admin</td><td class="td-note"></td></tr>
+          <tr><td class="td-field">ref_id</td><td class="td-type">uuid</td><td class="td-desc">FK to source record</td><td class="td-note">market_id or report_id</td></tr>
+          <tr><td class="td-field">created_at</td><td class="td-type">timestamptz</td><td class="td-desc">Immutable timestamp</td><td class="td-note"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+
+  <!-- 08 MONETISATION -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">08</span>
+      <span class="section-title">Monetisation <span class="accent">Model</span></span>
+    </div>
+
+    <div class="feature-cards">
+      <div class="feature-card fc-primary">
+        <div class="fc-tag">Revenue 01 · MVP</div>
+        <div class="fc-title">Prestige Platform Cut</div>
+        <div class="fc-body">20% of every prestige report purchase. Requires zero additional product work — it's built into the mechanic. Scales with usage and report quality. <strong>First revenue stream at any user count.</strong></div>
+      </div>
+      <div class="feature-card fc-secondary">
+        <div class="fc-tag">Revenue 02 · MVP</div>
+        <div class="fc-title">Sponsored Markets</div>
+        <div class="fc-body">Brands pay a flat fee to host a market with their branding. <strong>₹5,000–₹50,000 per market</strong> depending on traffic. Cricbuzz, Zerodha, news channels, D2C brands. Works at tiny scale — even 10k users is a sellable audience for the right brand.</div>
+      </div>
+      <div class="feature-card fc-tertiary">
+        <div class="fc-tag">Revenue 03 · v2</div>
+        <div class="fc-title">Advertising</div>
+        <div class="fc-body">Standard display/native ad placements once DAU crosses ~50k. Highly targeted: opinion-driven users with strong engagement. Consider Google AdSense initially before direct sales.</div>
+      </div>
+      <div class="feature-card fc-neutral">
+        <div class="fc-tag">Revenue 04 · v2</div>
+        <div class="fc-title">Premium Subscription</div>
+        <div class="fc-body"><strong>~₹99–199/month.</strong> Unlocks: advanced personal stats, unlimited prestige purchases per month, verified analyst badge, early access to new markets. Target: top 5% of engaged users.</div>
+      </div>
+      <div class="feature-card fc-secondary">
+        <div class="fc-tag">Revenue 05 · v3</div>
+        <div class="fc-title">B2B Sentiment Data</div>
+        <div class="fc-body">Aggregated, anonymised crowd sentiment sold as a feed or dashboard. <strong>Target clients:</strong> hedge funds, political consultancies, news channels, market research firms. Requires ~100k+ active users for statistical meaningfulness.</div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 09 LEGAL -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">09</span>
+      <span class="section-title">Legal <span class="accent">Positioning</span></span>
+    </div>
+
+    <div class="alert alert-ok">
+      <span class="alert-icon">✦</span>
+      <div class="alert-body"><strong>Core argument:</strong> Indian gambling law (central and state), PROGA 2025, and FEMA all require a stake or prize of real monetary value. This platform has neither. Points cannot be redeemed, sold, transferred, or exchanged for anything of monetary value at any layer of the system.</div>
+    </div>
+
+    <div class="code-block">
+      <span class="cb-label">Legal Checklist</span>
+      <pre><span class="c-type">MUST ENFORCE in product + ToS:</span>
+
+<span class="c-key">✓</span>  Points have no monetary value and cannot be redeemed
+<span class="c-key">✓</span>  Points are non-transferable between accounts
+<span class="c-key">✓</span>  No secondary market for points (block P2P transfers at DB level)
+<span class="c-key">✓</span>  No paid entry to participate (free to sign up, free to predict)
+<span class="c-key">✓</span>  Prestige reports sold for points only — no INR payments between users
+<span class="c-key">✓</span>  Resolution source specified on every market before creation
+<span class="c-key">✓</span>  No markets on individual stock prices without SEBI legal review
+<span class="c-key">✓</span>  Prizes (if any) must be non-cash: merchandise, experiences only
+
+<span class="c-type">WATCH:</span>
+
+<span class="c-key">⚠</span>  Telangana + AP have broad gambling laws — geo-restrict if needed
+<span class="c-key">⚠</span>  If points ever acquire informal real-world value, legal exposure shifts
+<span class="c-key">⚠</span>  SEBI purview if markets are explicitly about securities performance
+<span class="c-key">⚠</span>  GST registration required once revenue crosses ₹20L/year</pre>
+    </div>
+  </div>
+
+
+  <!-- 10 ROADMAP -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-num">10</span>
+      <span class="section-title">Build <span class="accent">Roadmap</span></span>
+    </div>
+
+    <div class="code-block">
+      <span class="cb-label">Phased Plan</span>
+      <pre><span class="c-type">MVP  (0–3 months)</span>  <span class="c-comment">────────────────────────────────────</span>
+<span class="c-key">→</span>  Supabase setup, auth (OTP + Google)
+<span class="c-key">→</span>  Market creation (admin only), AMM pricing engine
+<span class="c-key">→</span>  Position taking, points ledger
+<span class="c-key">→</span>  Market resolution (manual admin trigger)
+<span class="c-key">→</span>  Prestige report creation + purchase flow
+<span class="c-key">→</span>  Public track record page per user
+<span class="c-key">→</span>  Basic leaderboard (seasonal + all-time)
+<span class="c-key">→</span>  Sponsored market product (sell first deal manually)
+
+<span class="c-type">v2   (3–6 months)</span>  <span class="c-comment">────────────────────────────────────</span>
+<span class="c-key">→</span>  Daily Quick Calls feature
+<span class="c-key">→</span>  OG image share card generator
+<span class="c-key">→</span>  Prestige ratings (reasoning score separate from outcome)
+<span class="c-key">→</span>  Push notifications (FCM)
+<span class="c-key">→</span>  Premium subscription tier
+<span class="c-key">→</span>  Inactivity decay + economy monitoring dashboard
+<span class="c-key">→</span>  Category leaderboards
+<span class="c-key">→</span>  Typesense search across markets and reports
+
+<span class="c-type">v3   (6–12 months)</span>  <span class="c-comment">───────────────────────────────────</span>
+<span class="c-key">→</span>  Expo mobile app (iOS + Android)
+<span class="c-key">→</span>  User-created markets (with admin approval queue)
+<span class="c-key">→</span>  B2B sentiment data dashboard (Metabase)
+<span class="c-key">→</span>  Ad placements (once DAU > 50k)
+<span class="c-key">→</span>  Analyst verification badges
+<span class="c-key">→</span>  API for third-party sentiment integrations</pre>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- FOOTER -->
+  <div class="footer">
+    <div class="footer-brand">the prestige</div>
+    <div>v0.1.0-concept · confidential · not for distribution</div>
+  </div>
+
+</div>
+</body>
+</html>

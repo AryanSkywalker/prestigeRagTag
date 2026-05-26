@@ -1,0 +1,36 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# build output
+dist/
+.next/
+out/
+build/
+
+# env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# editor / OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# caches
+.cache/
+.turbo/
+.eslintcache
+*.tsbuildinfo
+
+# supabase
+supabase/.branches
+supabase/.temp
